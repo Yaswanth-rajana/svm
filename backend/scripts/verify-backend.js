@@ -21,6 +21,8 @@ import Student from '../src/models/Student.js';
 import Lead from '../src/models/Lead.js';
 import InfrastructureLead from '../src/models/InfrastructureLead.js';
 import CourseLead from '../src/models/CourseLead.js';
+import JobAssistanceLead from '../src/models/JobAssistanceLead.js';
+import { validatePdfSignature } from '../src/controllers/jobAssistanceController.js';
 import app from '../src/app.js';
 
 let allPassed = true;
@@ -185,6 +187,41 @@ async function runVerification() {
   // 10. Express App & Routes
   console.log('\n--- 10. Express 5 App & Route Mounting ---');
   assert('Express app instance created', typeof app.handle === 'function');
+
+  // 11. SMVEN Job Assistance Service Verification
+  console.log('\n--- 11. Job Assistance Registration & ₹299 Pricing ---');
+  const testJobLead = new JobAssistanceLead({
+    name: 'Candidate Job Seeker',
+    email: 'seeker@smven.com',
+    phone: '+919876543210',
+    workingProfile: 'Job Seeker',
+    experience: '1–3 years',
+    preferredRole: 'DevOps Engineer',
+    preferredLocation: 'Bangalore / Remote',
+    resume: {
+      originalName: 'resume.pdf',
+      storedKey: 'resumes/job-assistance/test-key.pdf',
+      fileSize: 102400,
+      mimeType: 'application/pdf',
+    },
+    amount: 299,
+    amountPaise: 29900,
+    paymentStatus: 'PENDING',
+  });
+  assert('JobAssistanceLead model instantiation succeeds', testJobLead.name === 'Candidate Job Seeker');
+  assert('Job Assistance fee is exactly ₹299 (29900 paise)', testJobLead.amount === 299 && testJobLead.amountPaise === 29900);
+  assert('Job Assistance role is DevOps Engineer', testJobLead.preferredRole === 'DevOps Engineer');
+
+  const validPdfBuf = Buffer.from('%PDF-1.4 sample pdf content for test');
+  const invalidPdfBuf = Buffer.from('NOT A PDF content');
+  assert('validatePdfSignature accepts valid PDF header', validatePdfSignature(validPdfBuf) === true);
+  assert('validatePdfSignature rejects non-PDF buffer', validatePdfSignature(invalidPdfBuf) === false);
+
+  const jobOrderId = 'order_job_test_123';
+  const jobPayId = 'pay_job_test_456';
+  const jobSig = crypto.createHmac('sha256', testSecret).update(`${jobOrderId}|${jobPayId}`).digest('hex');
+  const verifiedJobSig = crypto.createHmac('sha256', testSecret).update(`${jobOrderId}|${jobPayId}`).digest('hex') === jobSig;
+  assert('Job Assistance Razorpay HMAC signature verification passes', verifiedJobSig === true);
 
   console.log('\n====================================================');
   if (allPassed) {

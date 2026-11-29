@@ -62,3 +62,32 @@ export function trackCourseButtonClick(route, title) {
     destination_url: route,
   });
 }
+
+/**
+ * Tracks SMVEN Job Assistance specific events.
+ * Separated cleanly from webinar tracking.
+ */
+export function trackJobAssistanceEvent(eventName, parameters = {}) {
+  if (typeof window === "undefined") return;
+
+  const enrichedParams = {
+    service: "job-assistance",
+    ...parameters,
+  };
+
+  if (typeof window.fbq === "function") {
+    if (eventName === "Purchase") {
+      // Standard Purchase event on Meta Pixel for completed transaction
+      window.fbq("track", "Purchase", enrichedParams);
+    } else {
+      // Custom event
+      window.fbq("trackCustom", eventName, enrichedParams);
+    }
+  }
+
+  // Google Analytics 4 event if gtag is active
+  if (typeof window.gtag === "function") {
+    window.gtag("event", eventName, enrichedParams);
+  }
+}
+

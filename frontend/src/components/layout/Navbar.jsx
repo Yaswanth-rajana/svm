@@ -29,7 +29,23 @@ function Navbar() {
           </Link>
 
           {/* Action Area */}
-          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-4 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0">
+            {/* Find Jobs Button */}
+            <Link
+              to="/job-assistance"
+              className="relative p-[1px] md:p-[1.5px] rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-orange-500 transition-all duration-300 group flex-shrink-0 hover:shadow-[0_0_20px_rgba(255,43,133,0.35)] hover:scale-[1.02] active:scale-[0.98]"
+              aria-label="Find Jobs with SMVEN Job Assistance"
+            >
+              <div className="px-2.5 sm:px-3.5 md:px-5 py-1.5 sm:py-2 md:py-2.5 bg-gradient-to-r from-pink-500/10 to-orange-500/10 hover:from-pink-500/20 hover:to-orange-500/20 border border-pink-500/30 rounded-full h-full w-full flex items-center gap-1 sm:gap-1.5 transition-all">
+                <span className="text-white text-[11px] sm:text-xs md:text-sm font-bold tracking-wide whitespace-nowrap">
+                  Find Jobs
+                </span>
+                <span className="hidden sm:inline-flex items-center text-[9px] md:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-orange-500 text-white leading-none shadow-sm">
+                  ₹299
+                </span>
+              </div>
+            </Link>
+
             {/* Call Button */}
             <a 
               href="tel:+917307765051"

@@ -122,14 +122,22 @@ export function generateRoutes() {
       key: 'backup-engineering',
       filename: 'backup-engineering.html',
     },
+    {
+      slug: 'job-assistance',
+      canonicalUrl: 'https://smven.com/job-assistance',
+      key: 'job-assistance',
+      filename: 'job-assistance.html',
+      customTitle: 'SMVEN Job Assistance | Find IT Engineering Jobs | SMVEN',
+      customDescription: 'Get tailored job opportunities, direct application assistance, and career guidance for Cloud, DevOps, and Infrastructure roles at ₹299/month.',
+    },
   ];
 
   console.log('[generate-routes] Generating route-specific HTML files for SEO canonicals...');
 
   for (const route of routes) {
     const data = programsContent[route.key] || {};
-    const title = data.meta?.title || `${data.shortTitle || 'IT Engineering'} Training | SMVEN`;
-    const description = data.meta?.description || `Master ${data.shortTitle || 'IT engineering'} with SMVEN.`;
+    const title = route.customTitle || data.meta?.title || `${data.shortTitle || 'IT Engineering'} Training | SMVEN`;
+    const description = route.customDescription || data.meta?.description || `Master ${data.shortTitle || 'IT engineering'} with SMVEN.`;
 
     const pageHtml = buildPageHtml(baseHtml, {
       canonicalUrl: route.canonicalUrl,

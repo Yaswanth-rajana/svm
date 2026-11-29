@@ -9,6 +9,7 @@ const CANONICAL_MAP = {
   '/server-engineering': 'https://smven.com/server-engineering',
   '/storage-engineering': 'https://smven.com/storage-engineering',
   '/backup-engineering': 'https://smven.com/backup-engineering',
+  '/job-assistance': 'https://smven.com/job-assistance',
 };
 
 export default function CanonicalManager() {

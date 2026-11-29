@@ -12,7 +12,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
-// Define the required environment variables for R2 integration
+// Required environment variables for R2 integration
 const requiredEnvVars = [
   "R2_ACCOUNT_ID",
   "R2_ACCESS_KEY_ID",
@@ -21,25 +21,33 @@ const requiredEnvVars = [
   "R2_ENDPOINT",
 ];
 
-// Validate that required environment variables exist
-for (const envVar of requiredEnvVars) {
-  if (!process.env[envVar]) {
-    throw new Error(`Missing required R2 environment variable: ${envVar}`);
-  }
+export function isR2Configured() {
+  return requiredEnvVars.every((v) => Boolean(process.env[v]));
 }
 
-// Initialize S3 Client configured for Cloudflare R2
-const s3Client = new S3Client({
-  region: "auto",
-  endpoint: process.env.R2_ENDPOINT,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
-  },
-  forcePathStyle: true,
-  requestChecksumCalculation: "WHEN_REQUIRED",
-  responseChecksumValidation: "WHEN_REQUIRED",
-});
+let _s3Client = null;
+
+function getS3Client() {
+  if (!_s3Client) {
+    for (const envVar of requiredEnvVars) {
+      if (!process.env[envVar]) {
+        throw new Error(`Missing required R2 environment variable: ${envVar}`);
+      }
+    }
+    _s3Client = new S3Client({
+      region: "auto",
+      endpoint: process.env.R2_ENDPOINT,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+      forcePathStyle: true,
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
+    });
+  }
+  return _s3Client;
+}
 
 /**
  * Uploads an object/file to the Cloudflare R2 bucket.
@@ -62,7 +70,7 @@ export async function uploadToR2({ key, body, contentType }) {
       ContentType: contentType,
     });
 
-    await s3Client.send(command);
+    await getS3Client().send(command);
 
     return {
       key,
@@ -108,7 +116,7 @@ export async function getSignedUrlForR2({ key, expiresIn = 900, fileName, dispos
     }
 
     const command = new GetObjectCommand(s3Params);
-    return await getSignedUrl(s3Client, command, { expiresIn });
+    return await getSignedUrl(getS3Client(), command, { expiresIn });
   } catch (error) {
     throw error;
   }
@@ -127,7 +135,7 @@ export async function deleteFromR2({ key }) {
       Bucket: process.env.R2_BUCKET_NAME,
       Key: key,
     });
-    await s3Client.send(command);
+    await getS3Client().send(command);
     return true;
   } catch (error) {
     console.error(`⚠️ Failed to delete old R2 object (${key}):`, error);
@@ -145,7 +153,7 @@ export async function startMultipartUpload({ key, contentType }) {
       Key: key,
       ContentType: contentType,
     });
-    const response = await s3Client.send(command);
+    const response = await getS3Client().send(command);
     return {
       uploadId: response.UploadId,
       key: response.Key,
@@ -178,7 +186,7 @@ export async function getUploadPartPresignedUrl({ key, uploadId, partNumber, con
       );
     }
 
-    return await getSignedUrl(s3Client, command, {
+    return await getSignedUrl(getS3Client(), command, {
       expiresIn,
       signableHeaders: contentType ? new Set(["content-type"]) : undefined,
     });
@@ -202,7 +210,7 @@ export async function completeMultipartUpload({ key, uploadId, parts }) {
         Parts: sortedParts,
       },
     });
-    const response = await s3Client.send(command);
+    const response = await getS3Client().send(command);
     return response;
   } catch (error) {
     console.error("❌ Error completing multipart upload:", error);
@@ -220,7 +228,7 @@ export async function abortMultipartUpload({ key, uploadId }) {
       Key: key,
       UploadId: uploadId,
     });
-    await s3Client.send(command);
+    await getS3Client().send(command);
     return true;
   } catch (error) {
     console.error("❌ Error aborting multipart upload:", error);
@@ -237,7 +245,7 @@ export async function checkKeyExistsInR2(key) {
       Bucket: process.env.R2_BUCKET_NAME,
       Key: key,
     });
-    await s3Client.send(command);
+    await getS3Client().send(command);
     return true;
   } catch (error) {
     if (error.name === "NotFound" || error.$metadata?.httpStatusCode === 404) {

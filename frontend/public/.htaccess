@@ -14,8 +14,8 @@ DirectoryIndex index.html
   # 3. Permanently redirect obsolete services URL
   RewriteRule ^services/?$ / [R=301,L]
 
-  # 4. Route-specific pre-rendered HTML for public course routes
-  RewriteRule ^(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering)/?$ $1.html [L]
+  # 4. Route-specific pre-rendered HTML for public course routes and job assistance
+  RewriteRule ^(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance)/?$ $1.html [L]
 
   # 5. Fallback for private transactional routes and general SPA routing
   RewriteRule ^(payment-success|payment-failed|claim-certificate)/?$ fallback.html [L]

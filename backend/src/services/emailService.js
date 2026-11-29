@@ -1009,3 +1009,119 @@ export const sendCourseAccessEmail = async ({ studentEmail, studentName, courseN
         throw error;
     }
 };
+
+/**
+ * Sends a Job Assistance registration confirmation email to the candidate.
+ */
+export const sendJobAssistanceConfirmationEmail = ({ name, email, preferredRole, preferredLocation, receiptNumber, amount = 299 }) => {
+    const apiKey = process.env.ZEPTO_API_KEY;
+    const fromEmail = process.env.FROM_EMAIL;
+
+    if (!apiKey || !fromEmail) {
+        console.warn("⚠️ Email config missing: ZEPTO_API_KEY or FROM_EMAIL is not defined");
+        return;
+    }
+
+    const url = "https://api.zeptomail.in/v1.1/email";
+    const data = {
+        from: { address: fromEmail, name: "Smart Mate Ventures" },
+        to: [{ email_address: { address: email, name } }],
+        subject: `Your SMVEN Job Assistance Registration is Confirmed! (Receipt: ${receiptNumber || 'N/A'})`,
+        htmlbody: `
+            <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background-color: #ffffff;">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <h2 style="color: #111827; margin: 0; font-size: 24px; font-weight: 800;">SMVEN Job Assistance</h2>
+                    <p style="color: #ec4899; font-weight: 600; margin: 4px 0 0;">Registration & Payment Confirmed</p>
+                </div>
+                
+                <p style="font-size: 16px; color: #374151; line-height: 1.6;">Hello <strong>${name}</strong>,</p>
+                
+                <p style="font-size: 15px; color: #4b5563; line-height: 1.6;">
+                    Thank you for registering with <strong>SMVEN Job Assistance</strong>. We have successfully received your registration details and payment of <strong>₹${amount}</strong>.
+                </p>
+
+                <div style="background-color: #f9fafb; border-radius: 8px; padding: 18px; margin: 20px 0; border: 1px solid #e5e7eb;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 15px; color: #111827; font-weight: 700; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">Registration Summary</h3>
+                    <p style="margin: 6px 0; font-size: 14px; color: #4b5563;"><strong>Receipt Number:</strong> ${receiptNumber || 'N/A'}</p>
+                    <p style="margin: 6px 0; font-size: 14px; color: #4b5563;"><strong>Target Role:</strong> ${preferredRole || 'Not specified'}</p>
+                    <p style="margin: 6px 0; font-size: 14px; color: #4b5563;"><strong>Target Location:</strong> ${preferredLocation || 'Any'}</p>
+                    <p style="margin: 6px 0; font-size: 14px; color: #4b5563;"><strong>Amount Paid:</strong> ₹${amount} (Covers Month 1)</p>
+                </div>
+
+                <h4 style="color: #111827; font-size: 15px; margin: 20px 0 8px 0;">What happens next?</h4>
+                <ol style="font-size: 14px; color: #4b5563; line-height: 1.7; padding-left: 20px; margin: 0 0 24px 0;">
+                    <li>Our career team will review your resume within 24 to 48 business hours.</li>
+                    <li>You will be contacted via WhatsApp/Email with personalized guidance on role readiness.</li>
+                    <li>We will start curating tailored job openings matching your profile.</li>
+                </ol>
+
+                <p style="font-size: 14px; color: #6b7280; line-height: 1.5; margin-bottom: 24px;">
+                    If you have any questions, feel free to contact us at <a href="mailto:notify@smven.com" style="color: #ec4899; text-decoration: none;">notify@smven.com</a> or message our WhatsApp support.
+                </p>
+
+                <hr style="border: 0; border-top: 1px solid #f3f4f6; margin: 24px 0;" />
+                <p style="font-size: 13px; color: #9ca3af; text-align: center; margin: 0;">
+                    © ${new Date().getFullYear()} Smart Mate Ventures. All rights reserved.
+                </p>
+            </div>
+        `
+    };
+
+    const config = {
+        headers: {
+            'Authorization': `Zoho-enczapikey ${apiKey}`,
+            'Content-Type': 'application/json'
+        }
+    };
+
+    axios.post(url, data, config)
+        .then(() => console.log(`✅ Job assistance confirmation email sent to: ${maskEmail(email)}`))
+        .catch(err => console.error("❌ Failed to send Job Assistance confirmation email:", err.message));
+};
+
+/**
+ * Sends an admin alert email when a new Job Assistance registration is paid.
+ */
+export const sendJobAssistanceAdminEmail = ({ name, email, phone, workingProfile, experience, preferredRole, preferredLocation, receiptNumber, amount = 299, resumeKey }) => {
+    const apiKey = process.env.ZEPTO_API_KEY;
+    const fromEmail = process.env.FROM_EMAIL;
+    const adminEmail = process.env.ADMIN_EMAIL;
+
+    if (!apiKey || !fromEmail || !adminEmail) {
+        console.warn("⚠️ Email config missing for admin notification");
+        return;
+    }
+
+    const url = "https://api.zeptomail.in/v1.1/email";
+    const data = {
+        from: { address: fromEmail, name: "SMVEN System" },
+        to: [{ email_address: { address: adminEmail, name: "SMVEN Admin" } }],
+        subject: `🚨 New Job Assistance Registration Paid: ${name} (${preferredRole})`,
+        htmlbody: `
+            <div style="font-family: sans-serif; max-width: 600px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
+                <h3 style="color: #111827; margin-top: 0;">New Job Assistance Registration Paid (₹${amount})</h3>
+                <p><strong>Candidate:</strong> ${name}</p>
+                <p><strong>Email:</strong> ${email}</p>
+                <p><strong>Phone:</strong> ${phone}</p>
+                <p><strong>Working Profile:</strong> ${workingProfile}</p>
+                <p><strong>Experience:</strong> ${experience}</p>
+                <p><strong>Preferred Role:</strong> ${preferredRole}</p>
+                <p><strong>Preferred Location:</strong> ${preferredLocation}</p>
+                <p><strong>Receipt:</strong> ${receiptNumber || 'N/A'}</p>
+                <p><strong>Resume Key:</strong> ${resumeKey || 'Attached in database'}</p>
+                <p><strong>Time:</strong> ${new Date().toLocaleString()}</p>
+            </div>
+        `
+    };
+
+    const config = {
+        headers: {
+            'Authorization': `Zoho-enczapikey ${apiKey}`,
+            'Content-Type': 'application/json'
+        }
+    };
+
+    axios.post(url, data, config)
+        .then(() => console.log(`✅ Admin Job Assistance alert sent for: ${maskEmail(email)}`))
+        .catch(err => console.error("❌ Failed to send Job Assistance admin alert:", err.message));
+};

@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "build": "echo 'No build required'",
     "test:regression": "node scripts/verify-backend.js",
+    "test:job-assistance": "node scripts/test-job-assistance.js",
     "test": "node scripts/verify-backend.js"
   },
   "keywords": [],

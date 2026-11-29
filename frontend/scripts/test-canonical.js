@@ -40,8 +40,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4. Route-specific HTML for public course routes
-  const courseMatch = url.match(/^\/(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering)\/?$/);
+  // 4. Route-specific HTML for public course routes and job assistance
+  const courseMatch = url.match(/^\/(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance)\/?$/);
   if (courseMatch) {
     const file = path.join(distDir, `${courseMatch[1]}.html`);
     res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -100,9 +100,10 @@ async function runTests() {
     { path: '/server-engineering', expectedCanonical: 'https://smven.com/server-engineering' },
     { path: '/storage-engineering', expectedCanonical: 'https://smven.com/storage-engineering' },
     { path: '/backup-engineering', expectedCanonical: 'https://smven.com/backup-engineering' },
+    { path: '/job-assistance', expectedCanonical: 'https://smven.com/job-assistance' },
   ];
 
-  console.log('=== TEST 1: RAW HTML RESPONSES FOR SEVEN PUBLIC ROUTES ===');
+  console.log('=== TEST 1: RAW HTML RESPONSES FOR PUBLIC ROUTES ===');
   let allPassed = true;
 
   for (const r of publicRoutes) {
@@ -147,6 +148,7 @@ async function runTests() {
     { path: '/', expectedLocation: 'https://smven.com/' },
     { path: '/virtualization-engineering', expectedLocation: 'https://smven.com/virtualization-engineering' },
     { path: '/cloud-computing', expectedLocation: 'https://smven.com/cloud-computing' },
+    { path: '/job-assistance', expectedLocation: 'https://smven.com/job-assistance' },
   ];
 
   for (const wr of wwwRoutes) {

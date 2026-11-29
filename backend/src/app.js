@@ -13,6 +13,7 @@ import biginRoutes from "./routes/biginRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import studentAuthRoutes from "./routes/studentAuthRoutes.js";
+import jobAssistanceRoutes from "./routes/jobAssistanceRoutes.js";
 
 
 const allowedOrigins = [
@@ -138,6 +139,7 @@ app.use("/api/auth", authLimiter, studentAuthRoutes); // Student Password Auth
 app.use("/api/certificate", certificateLimiter);
 app.use("/api/certificate", certificateRoutes);
 app.use("/api", biginRoutes);
+app.use("/api/job-assistance", jobAssistanceRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/admin", adminRoutes);
 

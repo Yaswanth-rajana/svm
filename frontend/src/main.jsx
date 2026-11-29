@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import './styles/globals.css'
 import LandingPage from './pages/LandingPage.jsx'
+import JobAssistance from './pages/JobAssistance.jsx'
 import PaymentSuccess from './pages/PaymentSuccess.jsx'
 import PaymentFailed from './pages/PaymentFailed.jsx'
 import ClaimCertificate from './pages/ClaimCertificate.jsx'
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/server-engineering" element={<LandingPage program="server-engineering" />} />
         <Route path="/storage-engineering" element={<LandingPage program="storage-engineering" />} />
         <Route path="/backup-engineering" element={<LandingPage program="backup-engineering" />} />
+        <Route path="/job-assistance" element={<JobAssistance />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
         <Route path="/payment-failed" element={<PaymentFailed />} />
         <Route path="/claim-certificate" element={<ClaimCertificate />} />
