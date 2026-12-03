@@ -31,7 +31,7 @@
     "mongoose": "^9.13.0",
     "multer": "^2.5.0",
     "node-cron": "^4.2.1",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "pdf-lib": "^1.17.1",
     "razorpay": "^2.9.6",
     "zod": "^4.6.7"
