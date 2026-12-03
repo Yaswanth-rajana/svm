@@ -71,7 +71,7 @@ export function verifyZeptoMailSignature({
   toleranceMs = DEFAULT_TOLERANCE_MS,
   nowMs = Date.now(),
 }) {
-  if (!rawBody || !signatureHeader || !webhookSecret) {
+  if (typeof rawBody !== "string" || !signatureHeader || !webhookSecret) {
     return { valid: false, reason: "Missing signature, payload, or secret" };
   }
 
@@ -280,6 +280,31 @@ function applyDeliveryTransition(entry, {
   return { previousStatus, resultingStatus, ignoredReason };
 }
 
+const VERIFICATION_EVENT_NAMES = new Set([
+  "ping",
+  "verify",
+  "verification",
+  "webhook_verification",
+  "url_verification",
+  "test",
+  "webhook_test",
+]);
+
+function isConnectivityVerificationRequest(body, rawBody, eventNames) {
+  if (rawBody.trim() === "") return true;
+  if (body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 0) {
+    return true;
+  }
+  if (
+    eventNames.length > 0 &&
+    eventNames.every((name) => VERIFICATION_EVENT_NAMES.has(name)) &&
+    (body.event_message === undefined || Array.isArray(body.event_message))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * @desc    Dedicated ZeptoMail Delivery & Bounce Webhook Handler for Job Assistance Notifications
  * @route   POST /api/job-assistance/zeptomail/webhook
@@ -288,7 +313,12 @@ function applyDeliveryTransition(entry, {
 export const handleZeptoMailWebhook = async (req, res) => {
   const webhookSecret = (process.env.ZEPTO_WEBHOOK_SECRET || "").trim();
   const signatureHeader = req.headers["producer-signature"];
-  const rawBody = req.rawBody;
+  const hasRawBody = typeof req.rawBody === "string";
+  const isZeroByteEmptyBody =
+    !hasRawBody &&
+    (req.headers["content-length"] === "0" || !req.headers["content-length"]) &&
+    (!req.body || (typeof req.body === "object" && !Array.isArray(req.body) && Object.keys(req.body).length === 0));
+  const rawBody = hasRawBody ? req.rawBody : isZeroByteEmptyBody ? "" : null;
 
   if (!webhookSecret) {
     console.error("❌ [ZeptoMail Webhook] ZEPTO_WEBHOOK_SECRET is not configured.");
@@ -305,7 +335,7 @@ export const handleZeptoMailWebhook = async (req, res) => {
     });
   }
 
-  if (!rawBody) {
+  if (rawBody === null) {
     return res.status(400).json({
       success: false,
       message: "Missing raw request body.",
@@ -328,8 +358,8 @@ export const handleZeptoMailWebhook = async (req, res) => {
     });
   }
 
-  const body = req.body;
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  const body = req.body ?? {};
+  if (typeof body !== "object" || Array.isArray(body)) {
     return res.status(400).json({
       success: false,
       message: "Malformed ZeptoMail webhook payload.",
@@ -342,6 +372,15 @@ export const handleZeptoMailWebhook = async (req, res) => {
     ? [body.event_name]
     : [];
   const eventNames = rawEvents.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean);
+
+  // Legitimate HMAC-signed connectivity/verification ping returns HTTP 200 without DB writes
+  if (isConnectivityVerificationRequest(body, rawBody, eventNames)) {
+    return res.status(200).json({
+      success: true,
+      verified: true,
+      message: "ZeptoMail webhook connectivity verified.",
+    });
+  }
 
   if (eventNames.length === 0 || !Array.isArray(body.event_message) || body.event_message.length === 0) {
     return res.status(400).json({

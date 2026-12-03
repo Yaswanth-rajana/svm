@@ -734,11 +734,11 @@ async function runTests() {
         const sigB64 = crypto.createHmac('sha256', zmSecret).update(rawBody).digest('base64');
         return `ts=${tsMs};s=${encodeURIComponent(sigB64)};s-algorithm=HmacSHA256`;
       };
-      const sendZeptoWebhook = async (payloadObj, { signatureOverride, omitSignature, tsMs } = {}) => {
+      const sendZeptoWebhook = async (payloadObj, { signatureOverride, omitSignature, tsMs, rawOverride } = {}) => {
         if (payloadObj?.webhook_request_id) {
           createdZeptoEventIds.push(payloadObj.webhook_request_id);
         }
-        const rawBody = JSON.stringify(payloadObj);
+        const rawBody = rawOverride !== undefined ? rawOverride : JSON.stringify(payloadObj);
         const headers = { 'Content-Type': 'application/json' };
         if (!omitSignature) {
           headers['producer-signature'] = signatureOverride ?? signZeptoPayload(rawBody, tsMs);
@@ -773,6 +773,30 @@ async function runTests() {
       });
       const renewalReqId = renewalDispatched.providerRequestId;
 
+      // 11-verify. Legitimate signed connectivity verification returns 200 without creating DB records
+      const zmEventCountBeforeVerify = await ZeptoMailWebhookEvent.countDocuments();
+      const verifyEmptyObjRes = await sendZeptoWebhook({});
+      const verifyZeroBodyRes = await sendZeptoWebhook(null, { rawOverride: '' });
+      const verifyTestEventRes = await sendZeptoWebhook({
+        event_name: ['verification'],
+        event_message: [],
+      });
+      const unsignedPingRes = await sendZeptoWebhook({}, { omitSignature: true });
+      const getWebhookRes = await fetch(`http://localhost:${PORT}/api/job-assistance/zeptomail/webhook`);
+      const zmEventCountAfterVerify = await ZeptoMailWebhookEvent.countDocuments();
+      assert(
+        'ZeptoMail signed connectivity verification returns HTTP 200 with zero DB writes, while unsigned pings and GET remain rejected',
+        verifyEmptyObjRes.status === 200 &&
+          verifyEmptyObjRes.json?.verified === true &&
+          verifyZeroBodyRes.status === 200 &&
+          verifyZeroBodyRes.json?.verified === true &&
+          verifyTestEventRes.status === 200 &&
+          verifyTestEventRes.json?.verified === true &&
+          unsignedPingRes.status === 401 &&
+          getWebhookRes.status === 404 &&
+          zmEventCountAfterVerify === zmEventCountBeforeVerify
+      );
+
       // 11a. Missing & Invalid signature rejected (401)
       const missingSigZm = await sendZeptoWebhook(
         { event_name: ['delivered'], event_message: [{ request_id: activationReqId }] },
@@ -793,7 +817,14 @@ async function runTests() {
 
       // 11b. Malformed payload rejected (400)
       const malformedZm = await sendZeptoWebhook({ foo: 'bar' });
-      assert('ZeptoMail webhook rejects malformed payload with HTTP 400', malformedZm.status === 400);
+      const malformedDeliveryEmptyMsgZm = await sendZeptoWebhook({
+        event_name: ['delivered'],
+        event_message: [],
+      });
+      assert(
+        'ZeptoMail webhook rejects malformed event payloads with HTTP 400',
+        malformedZm.status === 400 && malformedDeliveryEmptyMsgZm.status === 400
+      );
 
       // 11c. Unknown providerRequestId ignored safely
       const unknownReqZm = await sendZeptoWebhook({

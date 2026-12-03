@@ -18,6 +18,7 @@ import JobAssistanceWebhookEvent from '../src/models/JobAssistanceWebhookEvent.j
 import JobAssistanceRegistrationLock from '../src/models/JobAssistanceRegistrationLock.js';
 import { getPricingDisplay, getStatusPresentation } from '../../frontend/src/components/jobAssistance/subscriptionPresentation.js';
 import { verifyOtpTokenForContacts } from '../src/controllers/jobAssistanceController.js';
+import { verifyZeptoMailSignature } from '../src/controllers/zeptomailWebhookController.js';
 
 async function runOfflineRegressionTests() {
   console.log('Running offline Job Assistance Subscription regression suite...');
@@ -485,6 +486,45 @@ async function runOfflineRegressionTests() {
     assert.equal(uiPricing.baseAmount, '253.39');
     assert.equal(uiPricing.gstAmount, '45.61');
     assert.equal(uiPricing.hasGst, true);
+  }
+
+  // 11. ZeptoMail webhook HMAC signature verification (including empty verification ping)
+  {
+    const secret = 'zepto_agent_auth_key_123';
+    const now = Date.now();
+    const emptySig = crypto.createHmac('sha256', secret).update('').digest('base64');
+    const objSig = crypto.createHmac('sha256', secret).update('{}').digest('base64');
+    assert.equal(
+      verifyZeptoMailSignature({
+        rawBody: '',
+        signatureHeader: `ts=${now};s=${encodeURIComponent(emptySig)};s-algorithm=HmacSHA256`,
+        webhookSecret: secret,
+        nowMs: now,
+      }).valid,
+      true,
+      'Valid HMAC over empty ping body verifies'
+    );
+    assert.equal(
+      verifyZeptoMailSignature({
+        rawBody: '{}',
+        signatureHeader: `ts=${now};s=${encodeURIComponent(objSig)};s-algorithm=HmacSHA256`,
+        webhookSecret: secret,
+        nowMs: now,
+      }).valid,
+      true,
+      'Valid HMAC over {} ping body verifies'
+    );
+    assert.equal(
+      verifyZeptoMailSignature({
+        rawBody: '{}',
+        signatureHeader: `ts=${now - 600000};s=${encodeURIComponent(objSig)};s-algorithm=HmacSHA256`,
+        webhookSecret: secret,
+        toleranceMs: 300000,
+        nowMs: now,
+      }).valid,
+      false,
+      'Expired timestamp fails ZeptoMail signature verification'
+    );
   }
 
   console.log('✓ All offline Job Assistance Subscription regression tests passed!');
