@@ -1,28 +1,62 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { CheckCircle, AlertCircle, RefreshCw, MessageCircle, Mail, Info, X, ShieldCheck } from 'lucide-react';
 import { normalizePhone } from '../../utils/phone';
 import { getApiUrl } from '../../config/apiConfig';
 
-const OtpVerification = ({ 
-  phone, 
-  email, 
-  fullName, 
-  program, 
-  isVerified, 
-  verifiedPhone, 
-  onVerified, 
-  onReset, 
-  isExpired 
+const OtpVerification = ({
+  phone,
+  email,
+  fullName,
+  program,
+  isVerified,
+  verifiedPhone,
+  verifiedContact,
+  onVerified,
+  onReset,
+  isExpired,
 }) => {
   const isBypass = import.meta.env.VITE_DISABLE_OTP_VALIDATION === 'true';
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [channel, setChannel] = useState('whatsapp');
+  const [contact, setContact] = useState('');
+
+  const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [timer, setTimer] = useState(0);
 
   useEffect(() => {
     if (isBypass) {
       onVerified && onVerified({ bypass: true, verified: true, phone: normalizePhone(phone) });
     }
   }, [isBypass, onVerified, phone]);
+
+  // Timer countdown
+  useEffect(() => {
+    if (isBypass) return undefined;
+    let interval;
+    if (timer > 0) {
+      interval = setInterval(() => setTimer((t) => t - 1), 1000);
+    }
+    return () => clearInterval(interval);
+  }, [isBypass, timer]);
+
+  // Lock background scroll when OTP modal is open
+  useEffect(() => {
+    if (!isBypass && isModalOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+    return undefined;
+  }, [isBypass, isModalOpen]);
 
   if (isBypass) {
     return (
@@ -39,37 +73,6 @@ const OtpVerification = ({
       </div>
     );
   }
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [channel, setChannel] = useState('whatsapp');
-  const [contact, setContact] = useState('');
-  
-  const [loading, setLoading] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [timer, setTimer] = useState(0);
-
-  // Timer countdown
-  useEffect(() => {
-    let interval;
-    if (timer > 0) {
-      interval = setInterval(() => setTimer((t) => t - 1), 1000);
-    }
-    return () => clearInterval(interval);
-  }, [timer]);
-
-  // Lock background scroll when OTP modal is open
-  useEffect(() => {
-    if (isModalOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [isModalOpen]);
 
   const showToast = (message, isError = false) => {
     if (isError) {
@@ -90,14 +93,16 @@ const OtpVerification = ({
       return;
     }
 
-    if (!email || !email.includes('@')) {
-      showToast('Please enter a valid email address before verification', true);
-      return;
-    }
-
-    if (!phone || phone.length < 10) {
-      showToast('Please enter a valid 10-digit phone number before verification', true);
-      return;
+    if (selectedChannel === 'email') {
+      if (!email || !email.includes('@')) {
+        showToast('Please enter a valid email address before verification', true);
+        return;
+      }
+    } else {
+      if (!phone || phone.length < 10) {
+        showToast('Please enter a valid 10-digit phone number before verification', true);
+        return;
+      }
     }
     
     setError('');
@@ -107,22 +112,23 @@ const OtpVerification = ({
     try {
       const API_URL = getApiUrl();
       const res = await axios.post(`${API_URL}/api/send-otp`, {
-        phone: normalizePhone(phone),
-        email,
+        phone: phone ? normalizePhone(phone) : undefined,
+        email: email ? email.trim().toLowerCase() : undefined,
         channel: selectedChannel,
         program: program === 'infrastructure' ? 'it-infrastructure' : (program || 'it-infrastructure')
       });
       
-      setChannel(res.data.channel || selectedChannel);
-      setContact(res.data.contact || normalizePhone(phone));
+      const returnedChannel = res.data.channel || selectedChannel;
+      setChannel(returnedChannel);
+      setContact(res.data.contact || (returnedChannel === 'email' ? email.trim().toLowerCase() : normalizePhone(phone)));
       setOtp('');
       setTimer(30);
       setIsModalOpen(true);
       
       if (res.data.fallback) {
-        showToast(`Switched to ${res.data.channel === 'whatsapp' ? 'WhatsApp' : 'Email'} OTP`);
+        showToast(`Switched to ${returnedChannel === 'whatsapp' ? 'WhatsApp' : 'Email'} OTP`);
       } else {
-        showToast(`OTP sent via ${res.data.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}`);
+        showToast(`OTP sent via ${returnedChannel === 'whatsapp' ? 'WhatsApp' : 'Email'}`);
       }
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to send OTP. Please try again.';
@@ -145,7 +151,7 @@ const OtpVerification = ({
     
     try {
       const API_URL = getApiUrl();
-      const targetContact = contact || normalizePhone(phone);
+      const targetContact = contact || (channel === 'email' ? email.trim().toLowerCase() : normalizePhone(phone));
       
       const res = await axios.post(`${API_URL}/api/verify-otp`, {
         contact: targetContact,
@@ -161,8 +167,9 @@ const OtpVerification = ({
         if (onVerified) {
           onVerified({
             verified: true,
-            phone: normalizePhone(phone),
+            phone: phone ? normalizePhone(phone) : '',
             contact: targetContact,
+            channel: channel,
             verificationToken: res.data.verificationToken,
             expiresAt: res.data.expiresAt,
             data: res.data
@@ -194,9 +201,13 @@ const OtpVerification = ({
     if (onReset) onReset();
   };
 
-  const displayPhone = verifiedPhone || (phone ? normalizePhone(phone) : '');
+  const isEmailContact = Boolean(
+    (verifiedContact && verifiedContact.includes('@')) ||
+    (contact && contact.includes('@'))
+  );
+  const displayContact = verifiedContact || (isEmailContact ? (contact || email) : (verifiedPhone || (phone ? normalizePhone(phone) : '')));
 
-  // 1. Render Verified State (Persistent green badge with verified phone)
+  // 1. Render Verified State (Persistent green badge with verified contact)
   if (isVerified) {
     return (
       <div className="flex flex-col gap-2">
@@ -205,9 +216,9 @@ const OtpVerification = ({
             <CheckCircle size={18} className="text-green-400 shrink-0" />
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-left">
               <span className="text-sm font-bold text-green-400">Verified</span>
-              {displayPhone && (
+              {displayContact && (
                 <span className="text-xs text-green-300/80 font-mono">
-                  ({displayPhone})
+                  ({displayContact})
                 </span>
               )}
             </div>
@@ -217,7 +228,7 @@ const OtpVerification = ({
             onClick={handleReset} 
             className="text-xs text-pink-400 hover:text-pink-300 font-bold px-2.5 py-1 bg-pink-500/10 hover:bg-pink-500/20 rounded-md transition-colors"
           >
-            Change Number
+            {isEmailContact ? 'Change Email' : 'Change Number'}
           </button>
         </div>
       </div>
@@ -232,13 +243,13 @@ const OtpVerification = ({
           <div className="flex items-center gap-2.5">
             <AlertCircle size={18} className="text-amber-400 shrink-0" />
             <div className="text-left">
-              <p className="text-xs font-bold text-amber-200">Phone Verification Expired</p>
+              <p className="text-xs font-bold text-amber-200">Verification Expired</p>
               <p className="text-[11px] text-amber-300/80">Please refresh verification to continue</p>
             </div>
           </div>
-          <button 
-            type="button" 
-            onClick={() => handleSendOtp('whatsapp')} 
+          <button
+            type="button"
+            onClick={() => handleSendOtp(channel === 'email' ? 'email' : 'whatsapp')}
             disabled={loading}
             className="text-xs text-white font-bold px-3 py-1.5 bg-amber-500 hover:bg-amber-400 rounded-lg transition-all shadow-md active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
           >
@@ -255,8 +266,8 @@ const OtpVerification = ({
     <>
       <button
         type="button"
-        onClick={() => handleSendOtp('whatsapp')}
-        disabled={loading || !phone || phone.length < 10 || !email || !fullName}
+        onClick={() => handleSendOtp(phone && phone.length === 10 ? 'whatsapp' : 'email')}
+        disabled={loading || (!phone && !email) || (phone && phone.length < 10 && !email) || !fullName}
         className="w-full py-3 px-4 rounded-xl bg-pink-600 hover:bg-pink-500 disabled:bg-gray-700 disabled:text-gray-400 text-white font-bold text-sm transition-all shadow-lg shadow-pink-500/20 active:scale-95 flex items-center justify-center gap-2"
       >
         {loading ? (
@@ -288,10 +299,10 @@ const OtpVerification = ({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white tracking-tight">
-                    Verify Your Mobile Number
+                    {channel === 'email' ? 'Verify Your Email Address' : 'Verify Your Mobile Number'}
                   </h3>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Enter the 6-digit code sent to <span className="font-semibold text-white">{contact || normalizePhone(phone)}</span>
+                    Enter the 6-digit code sent to <span className="font-semibold text-white">{contact || (channel === 'email' ? email : (phone ? normalizePhone(phone) : ''))}</span>
                   </p>
                 </div>
               </div>
@@ -366,20 +377,20 @@ const OtpVerification = ({
                   <button
                     type="button"
                     onClick={() => handleSendOtp('whatsapp')}
-                    disabled={loading || timer > 0}
+                    disabled={loading || (channel === 'whatsapp' && timer > 0)}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <MessageCircle size={14} className="text-green-400" />
-                    Resend WhatsApp
+                    {channel === 'whatsapp' && timer > 0 ? `Resend (${timer}s)` : 'Send via WhatsApp'}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSendOtp('email')}
-                    disabled={loading || timer > 0}
+                    disabled={loading || (channel === 'email' && timer > 0)}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Mail size={14} className="text-blue-400" />
-                    Send via Email
+                    {channel === 'email' && timer > 0 ? `Resend (${timer}s)` : 'Send via Email'}
                   </button>
                 </div>
               </div>

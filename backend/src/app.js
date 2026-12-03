@@ -60,10 +60,14 @@ app.use(
   })
 );
 
-// Global Rate Limiting
+// Global Rate Limiting (exempt verified webhook routes from standard user burst cap)
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: process.env.NODE_ENV === "production" ? 100 : 10000, // Raise limit significantly in development
+  skip: (req) =>
+    req.path === "/api/job-assistance/webhook" ||
+    req.path === "/api/job-assistance/zeptomail/webhook" ||
+    req.path === "/api/payment/webhook",
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -72,6 +76,18 @@ const globalLimiter = rateLimit({
   },
 });
 app.use(globalLimiter);
+
+// Generous safety rate limit for webhook endpoints (signature verification handles authenticity)
+const webhookLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === "production" ? 1000 : 10000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Webhook rate limit exceeded"
+  },
+});
 
 // Specific Rate Limiting for OTP and Auth (Strict)
 const authLimiter = rateLimit({
@@ -139,6 +155,8 @@ app.use("/api/auth", authLimiter, studentAuthRoutes); // Student Password Auth
 app.use("/api/certificate", certificateLimiter);
 app.use("/api/certificate", certificateRoutes);
 app.use("/api", biginRoutes);
+app.use("/api/job-assistance/webhook", webhookLimiter);
+app.use("/api/job-assistance/zeptomail/webhook", webhookLimiter);
 app.use("/api/job-assistance", jobAssistanceRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/admin", adminRoutes);

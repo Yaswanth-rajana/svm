@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
+import { Briefcase } from 'lucide-react'
 import AnimatedText from '../ui/AnimatedText'
 import { openLeadModal } from '../../utils/modalEvents'
 
 function Navbar() {
   const location = useLocation()
+  const isJobAssistancePage = location.pathname === '/job-assistance' || location.pathname === '/job-assistance/'
 
   const scrollToSection = (sectionId) => {
     const element = document.getElementById(sectionId)
@@ -30,21 +32,25 @@ function Navbar() {
 
           {/* Action Area */}
           <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0">
-            {/* Find Jobs Button */}
-            <Link
-              to="/job-assistance"
-              className="relative p-[1px] md:p-[1.5px] rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-orange-500 transition-all duration-300 group flex-shrink-0 hover:shadow-[0_0_20px_rgba(255,43,133,0.35)] hover:scale-[1.02] active:scale-[0.98]"
-              aria-label="Find Jobs with SMVEN Job Assistance"
-            >
-              <div className="px-2.5 sm:px-3.5 md:px-5 py-1.5 sm:py-2 md:py-2.5 bg-gradient-to-r from-pink-500/10 to-orange-500/10 hover:from-pink-500/20 hover:to-orange-500/20 border border-pink-500/30 rounded-full h-full w-full flex items-center gap-1 sm:gap-1.5 transition-all">
-                <span className="text-white text-[11px] sm:text-xs md:text-sm font-bold tracking-wide whitespace-nowrap">
-                  Find Jobs
-                </span>
-                <span className="hidden sm:inline-flex items-center text-[9px] md:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-orange-500 text-white leading-none shadow-sm">
-                  ₹299
-                </span>
-              </div>
-            </Link>
+            {/* Find Jobs Button (Hidden on /job-assistance page) */}
+            {!isJobAssistancePage && (
+              <Link
+                to="/job-assistance"
+                className="relative p-[1px] md:p-[1.5px] rounded-full bg-gradient-to-r from-pink-500/50 via-rose-500/40 to-orange-500/50 hover:from-pink-500 hover:via-rose-500 hover:to-orange-500 transition-all duration-300 group flex-shrink-0 hover:shadow-[0_0_15px_rgba(255,43,133,0.25)] hover:-translate-y-0.5 active:translate-y-0 w-11 h-11 sm:w-12 sm:h-12 md:w-auto md:h-auto flex items-center justify-center"
+                aria-label="Find Jobs – ₹299"
+                title="Find Jobs – ₹299"
+              >
+                <div className="w-full h-full rounded-full bg-black/90 group-hover:bg-black/75 flex items-center justify-center md:px-4 md:py-2.5 md:gap-2 transition-colors">
+                  <Briefcase className="w-5 h-5 sm:w-[22px] sm:h-[22px] md:w-4 md:h-4 text-pink-400 group-hover:text-pink-300 transition-colors shrink-0" />
+                  <span className="hidden md:inline text-white/90 group-hover:text-white text-sm font-semibold tracking-wide whitespace-nowrap">
+                    Find Jobs
+                  </span>
+                  <span className="hidden md:inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500/15 to-orange-500/15 border border-pink-500/30 group-hover:border-pink-500/50 text-pink-200 group-hover:text-white leading-none tracking-tight shrink-0">
+                    ₹299
+                  </span>
+                </div>
+              </Link>
+            )}
 
             {/* Call Button */}
             <a 

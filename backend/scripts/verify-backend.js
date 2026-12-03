@@ -189,7 +189,7 @@ async function runVerification() {
   assert('Express app instance created', typeof app.handle === 'function');
 
   // 11. SMVEN Job Assistance Service Verification
-  console.log('\n--- 11. Job Assistance Registration & ₹299 Pricing ---');
+  console.log('\n--- 11. Job Assistance Registration & ₹299 Pricing (GST-inclusive) ---');
   const testJobLead = new JobAssistanceLead({
     name: 'Candidate Job Seeker',
     email: 'seeker@smven.com',
@@ -204,12 +204,22 @@ async function runVerification() {
       fileSize: 102400,
       mimeType: 'application/pdf',
     },
+    baseAmount: 253.39,
+    gstRate: 18,
+    gstAmount: 45.61,
     amount: 299,
     amountPaise: 29900,
     paymentStatus: 'PENDING',
   });
   assert('JobAssistanceLead model instantiation succeeds', testJobLead.name === 'Candidate Job Seeker');
-  assert('Job Assistance fee is exactly ₹299 (29900 paise)', testJobLead.amount === 299 && testJobLead.amountPaise === 29900);
+  assert(
+    'Job Assistance fee is exactly ₹299 (29900 paise, GST included: ₹253.39 + ₹45.61)',
+    testJobLead.baseAmount === 253.39 &&
+      testJobLead.gstRate === 18 &&
+      testJobLead.gstAmount === 45.61 &&
+      testJobLead.amount === 299 &&
+      testJobLead.amountPaise === 29900
+  );
   assert('Job Assistance role is DevOps Engineer', testJobLead.preferredRole === 'DevOps Engineer');
 
   const validPdfBuf = Buffer.from('%PDF-1.4 sample pdf content for test');

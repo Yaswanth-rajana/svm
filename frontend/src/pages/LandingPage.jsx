@@ -17,6 +17,7 @@ import LeadModal from '../components/ui/LeadModal'
 import BenefitsModal from '../components/ui/BenefitsModal'
 import WhatsAppFloat from '../components/ui/WhatsAppFloat'
 import AnnouncementBar from '../components/layout/AnnouncementBar'
+import JobAssistancePromoBanner from '../components/jobAssistance/JobAssistancePromoBanner'
 import { trackCourseViewContent } from '../utils/metaPixel'
 
 function LandingPage({ program = 'it-infrastructure' }) {
@@ -71,6 +72,7 @@ function LandingPage({ program = 'it-infrastructure' }) {
       </main>
       <LeadModal program={program} />
       <BenefitsModal program={program} />
+      <JobAssistancePromoBanner />
       <WhatsAppFloat />
     </div>
   )

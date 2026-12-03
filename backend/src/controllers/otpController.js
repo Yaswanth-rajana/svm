@@ -8,6 +8,7 @@ import { normalizePhone } from "../utils/phone.js";
 import { env } from "../config/env.js";
 import Student from "../models/Student.js";
 import { generateToken, registerSession } from "./passwordAuthController.js";
+import { getJwtSecret } from "../services/jobAssistanceSubscriptionService.js";
 
 /**
  * @desc    Send OTP via WhatsApp with Email fallback
@@ -33,9 +34,9 @@ export const sendOtp = async (req, res) => {
     // Format phone if provided
     const formattedPhone = phone ? normalizePhone(phone) : null;
     
-    // Choose primary contact based on requested channel
-    let primaryContact = channel === 'email' && email ? email : (formattedPhone || email);
-    let primaryChannel = channel === 'email' && email ? 'email' : (formattedPhone ? 'whatsapp' : 'email');
+    const normalizedEmail = email ? email.trim().toLowerCase() : null;
+    let primaryContact = channel === 'email' && normalizedEmail ? normalizedEmail : (formattedPhone || normalizedEmail);
+    let primaryChannel = channel === 'email' && normalizedEmail ? 'email' : (formattedPhone ? 'whatsapp' : 'email');
 
     // Check cooldown for primary contact (30 seconds)
     let existingOtp = null;
@@ -82,11 +83,11 @@ export const sendOtp = async (req, res) => {
       console.warn(`⚠️ Failed to send via ${primaryChannel} (${primaryErr.message}). Attempting fallback...`);
       // Fallback logic
       wasFallback = true;
-      if (primaryChannel === 'whatsapp' && email) {
+      if (primaryChannel === 'whatsapp' && normalizedEmail) {
         try {
-          await sendEmailOTP(email, otp);
+          await sendEmailOTP(normalizedEmail, otp);
           sentChannel = 'email';
-          usedContact = email;
+          usedContact = normalizedEmail;
         } catch (fallbackError) {
           console.error("❌ Fallback to email failed:", fallbackError.message);
           return res.status(502).json({
@@ -170,7 +171,7 @@ export const verifyOtp = async (req, res) => {
     }
 
     const isPhone = !contact.includes('@');
-    const formattedContact = isPhone ? normalizePhone(contact) : contact;
+    const formattedContact = isPhone ? normalizePhone(contact) : contact.trim().toLowerCase();
 
     const otpRecord = await OTP.findOne({ contact: formattedContact }).sort({ createdAt: -1 });
 
@@ -205,7 +206,7 @@ export const verifyOtp = async (req, res) => {
     otpRecord.expiresAt = verifiedExpiresAt;
 
     // Issue cryptographic verification token bound to contact and timestamp
-    const jwtSecret = process.env.JWT_SECRET || "smven-secret-key-12345";
+    const jwtSecret = getJwtSecret();
     const verificationToken = jwt.sign(
       {
         contact: formattedContact,
@@ -316,7 +317,7 @@ export const checkOtpStatus = async (req, res) => {
     let tokenValid = false;
     if (verificationToken) {
       try {
-        const decoded = jwt.verify(verificationToken, process.env.JWT_SECRET || "smven-secret-key-12345");
+        const decoded = jwt.verify(verificationToken, getJwtSecret());
         if (decoded.contact && (decoded.contact === formattedContact || normalizePhone(decoded.contact) === formattedContact)) {
           tokenValid = true;
         }

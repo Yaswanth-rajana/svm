@@ -27,6 +27,133 @@ const attributionSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const paymentHistorySchema = new mongoose.Schema(
+  {
+    razorpayPaymentId: { type: String, trim: true },
+    razorpayInvoiceId: { type: String, trim: true },
+    razorpaySubscriptionId: { type: String, trim: true },
+    baseAmount: { type: Number },
+    gstRate: { type: Number },
+    gstAmount: { type: Number },
+    amount: { type: Number, required: true }, // INR (e.g. 299)
+    amountPaise: { type: Number, required: true }, // Paise (e.g. 29900)
+    currency: { type: String, default: "INR" },
+    status: {
+      type: String,
+      enum: ["AUTHORIZED", "CAPTURED", "FAILED", "REFUNDED"],
+      required: true,
+    },
+    paymentType: {
+      type: String,
+      enum: ["AUTH", "INITIAL", "RENEWAL", "RETRY", "ONE_TIME"],
+      default: "RENEWAL",
+    },
+    billingCycle: { type: Number },
+    method: { type: String, trim: true }, // e.g. upi, card, emandate (no sensitive credentials)
+    failureReason: { type: String, trim: true },
+    failureCode: { type: String, trim: true },
+    paidAt: { type: Date },
+    failedAt: { type: Date },
+    webhookEventId: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
+const emailDeliveryEventSchema = new mongoose.Schema(
+  {
+    webhookRequestId: { type: String, trim: true },
+    eventName: { type: String, trim: true },
+    previousStatus: { type: String, trim: true },
+    resultingStatus: { type: String, trim: true },
+    providerEventAt: { type: Date },
+    receivedAt: { type: Date },
+    reason: { type: String, trim: true },
+    bounceCode: { type: String, trim: true },
+    ignoredReason: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
+const emailDeliverySchema = new mongoose.Schema(
+  {
+    notificationKey: { type: String, required: true, trim: true },
+    notificationType: { type: String, required: true, trim: true },
+    recipientType: { type: String, enum: ["CANDIDATE", "ADMIN"], default: "CANDIDATE" },
+    recipientEmail: { type: String, trim: true, lowercase: true },
+    status: {
+      type: String,
+      enum: [
+        "CLAIMED",
+        "SUBMITTED",
+        "PROVIDER_ACCEPTED",
+        "DELIVERED",
+        "FAILED",
+        "BOUNCED",
+      ],
+      required: true,
+    },
+    provider: { type: String, default: "zeptomail" },
+    providerRequestId: { type: String, trim: true },
+    providerMessage: { type: String, trim: true },
+    httpStatus: { type: Number },
+    attempts: { type: Number, default: 1 },
+    claimedAt: { type: Date },
+    submittedAt: { type: Date },
+    acceptedAt: { type: Date },
+    deliveredAt: { type: Date },
+    failedAt: { type: Date },
+    bouncedAt: { type: Date },
+    lastWebhookEvent: { type: String, trim: true },
+    lastWebhookRequestId: { type: String, trim: true },
+    providerEventAt: { type: Date },
+    lastWebhookReceivedAt: { type: Date },
+    bounceType: { type: String, trim: true },
+    bounceCode: { type: String, trim: true },
+    lastError: { type: String, trim: true },
+    eventHistory: { type: [emailDeliveryEventSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const notificationLogSchema = new mongoose.Schema(
+  {
+    activationEmailSentAt: { type: Date },
+    activationEmailStatus: {
+      type: String,
+      enum: [
+        "NONE",
+        "CLAIMED",
+        "SUBMITTED",
+        "PROVIDER_ACCEPTED",
+        "DELIVERED",
+        "FAILED",
+        "BOUNCED",
+      ],
+      default: "NONE",
+    },
+    activationEmailRequestId: { type: String, trim: true },
+    activationEmailHttpStatus: { type: Number },
+    activationEmailClaimedAt: { type: Date },
+    activationEmailSubmittedAt: { type: Date },
+    activationEmailAcceptedAt: { type: Date },
+    activationEmailDeliveredAt: { type: Date },
+    activationEmailBouncedAt: { type: Date },
+    activationEmailFailedAt: { type: Date },
+    activationEmailLastWebhookAt: { type: Date },
+    activationEmailLastError: { type: String, trim: true },
+    lastRenewalNotifiedPaymentId: { type: String },
+    lastFailureNotifiedKey: { type: String },
+    cancelScheduledEmailSentAt: { type: Date },
+    cancellationEmailSentAt: { type: Date },
+    haltedEmailSentAt: { type: Date },
+    adminActivationEmailSentAt: { type: Date },
+    inFlightClaims: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    inFlightKeyClaims: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    emailDeliveries: { type: [emailDeliverySchema], default: [] },
+  },
+  { _id: false }
+);
+
 const jobAssistanceLeadSchema = new mongoose.Schema(
   {
     name: {
@@ -59,31 +186,37 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
     },
     preferredRole: {
       type: String,
-      required: true,
+      required: false,
       trim: true,
-      enum: [
-        "Cloud Engineer",
-        "DevOps Engineer",
-        "Server Engineer",
-        "Virtualization Engineer",
-        "Storage Engineer",
-        "Backup Engineer",
-        "Other",
-      ],
+      default: "General / Not Specified",
     },
     preferredLocation: {
       type: String,
-      required: true,
+      required: false,
       trim: true,
       maxlength: 200,
+      default: "Not Specified",
     },
     resume: {
       type: resumeSchema,
-      required: true,
+      required: false,
+      default: undefined,
     },
     service: {
       type: String,
       default: "job-assistance",
+    },
+    baseAmount: {
+      type: Number,
+      default: 253.39,
+    },
+    gstRate: {
+      type: Number,
+      default: 18,
+    },
+    gstAmount: {
+      type: Number,
+      default: 45.61,
     },
     amount: {
       type: Number,
@@ -91,6 +224,7 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
     },
     amountPaise: {
       type: Number,
+      required: true,
       default: 29900,
     },
     currency: {
@@ -99,13 +233,16 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
     },
     paymentPlan: {
       type: String,
-      default: "MONTHLY_SINGLE",
+      enum: ["MONTHLY_SINGLE", "MONTHLY_AUTOPAY"],
+      default: "MONTHLY_AUTOPAY",
     },
     paymentStatus: {
       type: String,
       enum: ["PENDING", "PAID", "FAILED"],
       default: "PENDING",
     },
+
+    // Legacy one-time order fields (preserved for existing records)
     razorpayOrderId: {
       type: String,
       index: true,
@@ -117,6 +254,97 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
     razorpaySignature: {
       type: String,
     },
+
+    // Recurring Razorpay Subscription fields
+    razorpaySubscriptionId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    razorpayPlanId: {
+      type: String,
+      index: true,
+    },
+    razorpayCustomerId: {
+      type: String,
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: [
+        "NONE",
+        "CREATED",
+        "AUTHENTICATED",
+        "ACTIVE",
+        "PENDING",
+        "HALTED",
+        "PAUSED",
+        "CANCELLED",
+        "COMPLETED",
+        "EXPIRED",
+        "FAILED",
+      ],
+      default: "NONE",
+      index: true,
+    },
+    subscriptionAuthenticatedAt: {
+      type: Date,
+    },
+    subscriptionStartedAt: {
+      type: Date,
+    },
+    currentPeriodStart: {
+      type: Date,
+    },
+    currentPeriodEnd: {
+      type: Date,
+    },
+    paidThroughAt: {
+      type: Date,
+    },
+    nextBillingAt: {
+      type: Date,
+    },
+    cancelledAt: {
+      type: Date,
+    },
+    cancelAtCycleEnd: {
+      type: Boolean,
+      default: false,
+    },
+    scheduledCancelAt: {
+      type: Date,
+    },
+    lastPaymentAt: {
+      type: Date,
+    },
+    lastPaymentStatus: {
+      type: String,
+      enum: ["NONE", "AUTHORIZED", "CAPTURED", "FAILED", "REFUNDED"],
+      default: "NONE",
+    },
+    paidCyclesCount: {
+      type: Number,
+      default: 0,
+    },
+    authAttemptsCount: {
+      type: Number,
+      default: 0,
+    },
+    shortUrl: {
+      type: String,
+    },
+    lastWebhookEventCreatedAt: {
+      type: Number, // Razorpay event unix timestamp to ignore stale out-of-order deliveries
+    },
+    paymentHistory: {
+      type: [paymentHistorySchema],
+      default: [],
+    },
+    notificationLog: {
+      type: notificationLogSchema,
+      default: () => ({}),
+    },
+
     receiptNumber: {
       type: String,
       unique: true,
@@ -128,9 +356,16 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
     paymentMethod: {
       type: String,
     },
+    recurringConsentAccepted: {
+      type: Boolean,
+      default: false,
+    },
+    recurringConsentAcceptedAt: {
+      type: Date,
+    },
     isVerified: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     verificationToken: {
       type: String,
@@ -148,11 +383,16 @@ const jobAssistanceLeadSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
     collection: "job_assistance_leads",
   }
 );
 
 jobAssistanceLeadSchema.index({ phone: 1, createdAt: -1 });
 jobAssistanceLeadSchema.index({ email: 1, createdAt: -1 });
+jobAssistanceLeadSchema.index(
+  { "paymentHistory.razorpayPaymentId": 1 },
+  { unique: true, sparse: true }
+);
 
 export default mongoose.model("JobAssistanceLead", jobAssistanceLeadSchema);
