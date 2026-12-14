@@ -130,6 +130,14 @@ export function generateRoutes() {
       customTitle: 'SMVEN Job Assistance | Find IT Engineering Jobs | SMVEN',
       customDescription: 'Get tailored job opportunities, direct application assistance, and career guidance for Cloud, DevOps, and Infrastructure roles at ₹299/month.',
     },
+    {
+      slug: 'privacy-policy',
+      canonicalUrl: 'https://smven.com/privacy-policy',
+      key: 'privacy-policy',
+      filename: 'privacy-policy.html',
+      customTitle: 'Privacy Policy | SMVEN',
+      customDescription: 'Read the Privacy Policy of SMVEN (Smart Mate Ventures), detailing how personal, career, training, payment, and usage information is collected, used, and protected.',
+    },
   ];
 
   console.log('[generate-routes] Generating route-specific HTML files for SEO canonicals...');

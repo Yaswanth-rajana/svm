@@ -40,8 +40,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 4. Route-specific HTML for public course routes and job assistance
-  const courseMatch = url.match(/^\/(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance)\/?$/);
+  // 4. Route-specific HTML for public course routes, job assistance, and legal pages
+  const courseMatch = url.match(/^\/(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance|privacy-policy)\/?$/);
   if (courseMatch) {
     const file = path.join(distDir, `${courseMatch[1]}.html`);
     res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -101,6 +101,7 @@ async function runTests() {
     { path: '/storage-engineering', expectedCanonical: 'https://smven.com/storage-engineering' },
     { path: '/backup-engineering', expectedCanonical: 'https://smven.com/backup-engineering' },
     { path: '/job-assistance', expectedCanonical: 'https://smven.com/job-assistance' },
+    { path: '/privacy-policy', expectedCanonical: 'https://smven.com/privacy-policy' },
   ];
 
   console.log('=== TEST 1: RAW HTML RESPONSES FOR PUBLIC ROUTES ===');

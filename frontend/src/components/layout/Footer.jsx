@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 function Footer() {
   return (
     <footer className="bg-black text-gray-400 py-4 border-t border-gray-800 relative overflow-hidden">
@@ -104,6 +106,22 @@ function Footer() {
               </a>
             </div>
           </div>
+        </div>
+
+        {/* Subtle Divider & Bottom Legal Row */}
+        <div className="mt-5 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <p className="text-gray-400 text-center sm:text-left">
+            © 2026 SMVEN. All rights reserved.
+          </p>
+          <nav aria-label="Legal navigation" className="flex items-center gap-4">
+            <Link
+              to="/privacy-policy"
+              aria-label="Privacy Policy"
+              className="text-gray-300 hover:text-white underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded px-1 py-0.5 transition-colors"
+            >
+              Privacy Policy
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>
