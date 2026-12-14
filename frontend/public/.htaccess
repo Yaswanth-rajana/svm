@@ -8,30 +8,34 @@ DirectoryIndex index.html
   RewriteCond %{HTTP_HOST} ^www\.smven\.com$ [NC]
   RewriteRule ^(.*)$ https://smven.com/$1 [R=301,L]
 
-  # 2. Serve sitemap.xml and robots.txt directly
-  RewriteRule ^(sitemap\.xml|robots\.txt)$ - [L]
+  # 2. Serve existing files and directories directly (assets, sitemap.xml, robots.txt, etc.)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
 
-  # 3. Permanently redirect obsolete services URL
+  # 3. Never rewrite missing static assets (JS/CSS/images/fonts/PDFs/etc.) to HTML
+  RewriteRule ^assets/ - [R=404,L]
+  RewriteRule \.(js|mjs|cjs|css|map|json|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|pdf|xml|txt)$ - [R=404,L]
+
+  # 4. Permanently redirect obsolete services URL
   RewriteRule ^services/?$ / [R=301,L]
 
-  # 4. Route-specific pre-rendered HTML for public course routes, job assistance, and legal pages
+  # 5. Route-specific pre-rendered HTML for public course routes, job assistance, and legal pages
   # Only rewrite when the pre-rendered HTML file exists; otherwise fall through to SPA fallback.
   RewriteCond %{DOCUMENT_ROOT}/$1.html -f
   RewriteRule ^(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance|privacy-policy)/?$ $1.html [L]
 
-  # 5. Fallback for private transactional routes and general SPA routing
+  # 6. Fallback for private transactional routes and general SPA routing
   RewriteRule ^(payment-success|payment-failed|claim-certificate)/?$ fallback.html [L]
 
-  # 6. Standard React SPA routing for root and any remaining routes
-  RewriteRule ^index\.html$ - [L]
-  RewriteRule ^fallback\.html$ - [L]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
+  # 7. Standard React SPA routing for any remaining client-side routes
   RewriteRule . /fallback.html [L]
 </IfModule>
 
 # Ensure correct MIME types
 <IfModule mod_mime.c>
+  AddType application/javascript .js .mjs
+  AddType text/css .css
   AddType application/xml .xml
   AddType text/plain .txt
   AddType text/html .html

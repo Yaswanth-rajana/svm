@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 2. Direct static files
+  // 2. Direct static files & assets (mirrors .htaccess -f and missing-asset 404 guard)
   if (url === '/sitemap.xml') {
     res.writeHead(200, { 'Content-Type': 'application/xml' });
     res.end(fs.readFileSync(path.join(distDir, 'sitemap.xml')));
@@ -30,6 +30,27 @@ const server = http.createServer((req, res) => {
   if (url === '/robots.txt') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end(fs.readFileSync(path.join(distDir, 'robots.txt')));
+    return;
+  }
+  if (url.startsWith('/assets/') || /\.(js|mjs|cjs|css|map|json|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|pdf|xml|txt)$/i.test(url)) {
+    const assetPath = path.join(distDir, url.replace(/^\/+/, ''));
+    if (fs.existsSync(assetPath) && fs.statSync(assetPath).isFile()) {
+      const ext = path.extname(assetPath).toLowerCase();
+      const mimeMap = {
+        '.js': 'application/javascript; charset=utf-8',
+        '.mjs': 'application/javascript; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.png': 'image/png',
+        '.svg': 'image/svg+xml',
+        '.ico': 'image/x-icon',
+        '.pdf': 'application/pdf',
+      };
+      res.writeHead(200, { 'Content-Type': mimeMap[ext] || 'application/octet-stream' });
+      res.end(fs.readFileSync(assetPath));
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not Found');
     return;
   }
 
@@ -173,6 +194,28 @@ async function runTests() {
   console.log(
     `${servicesPass ? '✓ PASS' : '✗ FAIL'} /services                      -> HTTP ${servicesRes.statusCode} | Location: ${servicesRes.headers.location}`
   );
+
+  console.log('\n=== TEST 5: STATIC ASSET MIME TYPES & MISSING-ASSET 404 GUARD ===');
+  const privacyHtml = fs.readFileSync(path.join(distDir, 'privacy-policy.html'), 'utf8');
+  const jsMatch = privacyHtml.match(/src="(\/assets\/[^"]+\.js)"/);
+  const cssMatch = privacyHtml.match(/href="(\/assets\/[^"]+\.css)"/);
+  const jsPath = jsMatch ? jsMatch[1] : null;
+  const cssPath = cssMatch ? cssMatch[1] : null;
+
+  const jsRes = jsPath ? await fetchUrl(`http://localhost:${PORT}${jsPath}`) : { statusCode: 0, headers: {} };
+  const jsPass = jsRes.statusCode === 200 && String(jsRes.headers['content-type'] || '').includes('javascript');
+  if (!jsPass) allPassed = false;
+  console.log(`${jsPass ? '✓ PASS' : '✗ FAIL'} ${jsPath} -> HTTP ${jsRes.statusCode} | Content-Type: ${jsRes.headers['content-type']}`);
+
+  const cssRes = cssPath ? await fetchUrl(`http://localhost:${PORT}${cssPath}`) : { statusCode: 0, headers: {} };
+  const cssPass = cssRes.statusCode === 200 && String(cssRes.headers['content-type'] || '').includes('text/css');
+  if (!cssPass) allPassed = false;
+  console.log(`${cssPass ? '✓ PASS' : '✗ FAIL'} ${cssPath} -> HTTP ${cssRes.statusCode} | Content-Type: ${cssRes.headers['content-type']}`);
+
+  const missingJsRes = await fetchUrl(`http://localhost:${PORT}/assets/index-missing.js`);
+  const missingJsPass = missingJsRes.statusCode === 404 && !String(missingJsRes.headers['content-type'] || '').includes('text/html');
+  if (!missingJsPass) allPassed = false;
+  console.log(`${missingJsPass ? '✓ PASS' : '✗ FAIL'} /assets/index-missing.js -> HTTP ${missingJsRes.statusCode} | Content-Type: ${missingJsRes.headers['content-type']}`);
 
   server.close();
 
