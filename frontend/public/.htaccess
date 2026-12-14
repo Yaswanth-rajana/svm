@@ -15,6 +15,8 @@ DirectoryIndex index.html
   RewriteRule ^services/?$ / [R=301,L]
 
   # 4. Route-specific pre-rendered HTML for public course routes, job assistance, and legal pages
+  # Only rewrite when the pre-rendered HTML file exists; otherwise fall through to SPA fallback.
+  RewriteCond %{DOCUMENT_ROOT}/$1.html -f
   RewriteRule ^(cloud-computing|devops-engineering|virtualization-engineering|server-engineering|storage-engineering|backup-engineering|job-assistance|privacy-policy)/?$ $1.html [L]
 
   # 5. Fallback for private transactional routes and general SPA routing
