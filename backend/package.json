@@ -31,7 +31,7 @@
     "mongoose": "^9.13.0",
     "multer": "^2.5.0",
     "node-cron": "^4.2.1",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
     "razorpay": "^2.9.6",
     "zod": "^4.6.7"
@@ -44,9 +44,9 @@
     "brace-expansion": "^5.0.9",
     "braces": "^3.0.3",
     "follow-redirects": "^1.16.3",
-    "form-data": "^4.0.6",
+    "form-data": "^4.0.7",
     "ip-address": "^10.7.6",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.13",
     "qs": "^6.17.1"
   }
 }
